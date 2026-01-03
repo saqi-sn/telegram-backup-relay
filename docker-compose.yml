@@ -17,6 +17,20 @@ services:
       - HOST=0.0.0.0
       - PORT=8000
 
+    # Traefik labels for domain routing
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.telegram-relay.rule=Host(`relay.azhan.cloud`)"
+      - "traefik.http.routers.telegram-relay.entrypoints=websecure"
+      - "traefik.http.routers.telegram-relay.tls=true"
+      - "traefik.http.routers.telegram-relay.tls.certresolver=letsencrypt"
+      - "traefik.http.services.telegram-relay.loadbalancer.server.port=8000"
+      # HTTP to HTTPS redirect
+      - "traefik.http.routers.telegram-relay-http.rule=Host(`relay.azhan.cloud`)"
+      - "traefik.http.routers.telegram-relay-http.entrypoints=web"
+      - "traefik.http.routers.telegram-relay-http.middlewares=redirect-to-https"
+      - "traefik.http.middlewares.redirect-to-https.redirectscheme.scheme=https"
+
     # Health check
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:8000/ || exit 1"]
@@ -24,3 +38,10 @@ services:
       timeout: 10s
       retries: 3
       start_period: 40s
+
+    networks:
+      - dokploy-network
+
+networks:
+  dokploy-network:
+    external: true
