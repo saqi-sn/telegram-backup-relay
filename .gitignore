@@ -1,0 +1,31 @@
+# Environment
+.env
+
+# Data directories
+data/queue/*
+data/uploads/*
+data/api_keys.json
+data/bot_tokens.json
+
+# Keep the directories but not their contents
+!data/queue/.gitkeep
+!data/uploads/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log
