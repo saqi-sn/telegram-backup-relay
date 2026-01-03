@@ -1,0 +1,135 @@
+================================================================================
+DOCKPLOY DEPLOYMENT STEPS - FOLLOW EXACTLY
+================================================================================
+
+STEP 1: Push Updated Code to GitHub
+------------------------------------
+cd /home/ali/Desktop/Telegram\ Backup/relay-server/
+
+git add docker-compose.yml
+git commit -m "Fix Dockploy configuration for domain routing"
+git push
+
+
+STEP 2: Set Environment Variables in Dockploy
+----------------------------------------------
+Go to Dockploy → Your App → Environment Variables
+
+Add these 8 variables ONE BY ONE:
+
+Variable 1:
+  Name:  ADMIN_API_KEY
+  Value: vwbTDqRFMLDaFfNrC5NFsiqmIwmYtP7OJorwOmMKc9c
+
+Variable 2:
+  Name:  ENCRYPTION_KEY
+  Value: ESHlfi72koc0bovGCjASMg5pPxACZNqiiVk6GcrbCGE=
+
+Variable 3:
+  Name:  HOST
+  Value: 0.0.0.0
+
+Variable 4:
+  Name:  PORT
+  Value: 8000
+
+Variable 5:
+  Name:  MAX_UPLOAD_SIZE
+  Value: 2147483648
+
+Variable 6:
+  Name:  CHUNK_SIZE
+  Value: 10485760
+
+Variable 7:
+  Name:  TELEGRAM_SPLIT_SIZE
+  Value: 1610612736
+
+Variable 8:
+  Name:  LOG_LEVEL
+  Value: INFO
+
+
+STEP 3: Configure Domain in Dockploy
+-------------------------------------
+Option A - If you see "Domains" tab:
+  1. Click "Add Domain"
+  2. Domain: relay.azhan.cloud
+  3. Port: 8000
+  4. HTTPS: Enabled
+  5. Save
+
+Option B - If no "Domains" tab:
+  The Traefik labels in docker-compose.yml will handle it automatically
+
+
+STEP 4: Redeploy
+----------------
+In Dockploy:
+  1. Click "Redeploy" or "Rebuild"
+  2. Wait for build to complete (2-3 minutes)
+  3. Check logs - should see "Uvicorn running on http://0.0.0.0:8000"
+
+
+STEP 5: Test Domain (Wait 2-3 minutes after deploy)
+----------------------------------------------------
+curl https://relay.azhan.cloud/
+
+Expected output:
+{"status":"ok","message":"Relay server is running"}
+
+
+STEP 6: If Still 404
+--------------------
+Check container logs in Dockploy:
+  - Should show "Application started"
+  - Should show "Upload queue processor started"
+
+If logs are good but still 404:
+  - Check if "dokploy-network" exists: docker network ls
+  - If not, try network name "traefik" or check Dockploy docs
+
+
+TROUBLESHOOTING
+===============
+
+Problem: Container won't start
+Solution: Check environment variables are set correctly in Dockploy UI
+
+Problem: Still 404 after deploy
+Solution: The network name might be different. Check these options:
+  - dokploy-network (default)
+  - traefik
+  - proxy
+
+To find correct network name:
+  1. SSH to Dockploy server
+  2. Run: docker network ls
+  3. Look for network used by other working apps
+  4. Update docker-compose.yml networks section
+  5. Push and redeploy
+
+Problem: SSL/HTTPS not working
+Solution: Wait 5 minutes for Let's Encrypt certificate
+
+Problem: Can't find environment variables section in Dockploy
+Solution: Look for "Settings" → "Environment" or "Config" → "Environment Variables"
+
+
+================================================================================
+SUMMARY OF CHANGES
+================================================================================
+
+✓ Updated docker-compose.yml with Traefik labels for Dockploy
+✓ Changed from "ports" to "expose" (Dockploy handles external routing)
+✓ Added dokploy-network (Dockploy's internal network)
+✓ Simplified configuration for Dockploy compatibility
+✓ Domain routing configured via Traefik labels
+
+Now:
+  1. Push to GitHub (commands above)
+  2. Set 8 environment variables in Dockploy
+  3. Redeploy
+  4. Test!
+
+================================================================================

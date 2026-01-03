@@ -5,48 +5,37 @@ services:
     build: .
     container_name: telegram-backup-relay
     restart: unless-stopped
-    ports:
-      - "8000:8000"
+
+    # Expose port for Dockploy proxy
+    expose:
+      - "8000"
+
     volumes:
       - ./data:/app/data
+
     environment:
-      # Server settings
       - HOST=0.0.0.0
       - PORT=8000
 
-      # IMPORTANT: Change this to a secure random string!
-      - ADMIN_API_KEY=your-secure-admin-key-here
-
-      # IMPORTANT: Set this to your generated encryption key
-      # Generate with: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
-      - ENCRYPTION_KEY=your-encryption-key-here
-
-      # Upload settings
-      - MAX_UPLOAD_SIZE=2147483648  # 2GB
-      - CHUNK_SIZE=10485760         # 10MB
-      - TELEGRAM_SPLIT_SIZE=1610612736  # 1.5GB
-
-      # Logging
-      - LOG_LEVEL=INFO
+    # Labels for Dockploy/Traefik routing
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.relay.rule=Host(`relay.azhan.cloud`)"
+      - "traefik.http.routers.relay.entrypoints=websecure"
+      - "traefik.http.routers.relay.tls.certresolver=letsencrypt"
+      - "traefik.http.services.relay.loadbalancer.server.port=8000"
 
     # Health check
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/"]
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/ || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 3
       start_period: 40s
 
-    # Resource limits
-    deploy:
-      resources:
-        limits:
-          cpus: '2'
-          memory: 2G
-        reservations:
-          cpus: '0.5'
-          memory: 512M
+    networks:
+      - dokploy-network
 
-volumes:
-  relay_data:
-    driver: local
+networks:
+  dokploy-network:
+    external: true

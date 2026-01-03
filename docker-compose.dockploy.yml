@@ -1,0 +1,77 @@
+version: '3.8'
+
+services:
+  relay-server:
+    build: .
+    container_name: telegram-backup-relay
+    restart: unless-stopped
+
+    # Remove port mapping - Dockploy/Traefik will handle it
+    # ports:
+    #   - "8000:8000"
+
+    volumes:
+      - ./data:/app/data
+
+    environment:
+      # Server settings
+      - HOST=0.0.0.0
+      - PORT=8000
+
+      # IMPORTANT: Change this to a secure random string!
+      - ADMIN_API_KEY=your-secure-admin-key-here
+
+      # IMPORTANT: Set this to your generated encryption key
+      - ENCRYPTION_KEY=your-encryption-key-here
+
+      # Upload settings
+      - MAX_UPLOAD_SIZE=2147483648  # 2GB
+      - CHUNK_SIZE=10485760         # 10MB
+      - TELEGRAM_SPLIT_SIZE=1610612736  # 1.5GB
+
+      # Logging
+      - LOG_LEVEL=INFO
+
+    # Traefik labels for Dockploy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.telegram-backup-relay.rule=Host(`relay.azhan.cloud`)"
+      - "traefik.http.routers.telegram-backup-relay.entrypoints=websecure"
+      - "traefik.http.routers.telegram-backup-relay.tls=true"
+      - "traefik.http.routers.telegram-backup-relay.tls.certresolver=letsencrypt"
+      - "traefik.http.services.telegram-backup-relay.loadbalancer.server.port=8000"
+      # HTTP to HTTPS redirect
+      - "traefik.http.routers.telegram-backup-relay-http.rule=Host(`relay.azhan.cloud`)"
+      - "traefik.http.routers.telegram-backup-relay-http.entrypoints=web"
+      - "traefik.http.routers.telegram-backup-relay-http.middlewares=redirect-to-https"
+      - "traefik.http.middlewares.redirect-to-https.redirectscheme.scheme=https"
+
+    # Health check
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+    # Resource limits
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+
+    # Connect to Traefik network (Dockploy default)
+    networks:
+      - traefik
+
+networks:
+  traefik:
+    external: true
+
+volumes:
+  relay_data:
+    driver: local
