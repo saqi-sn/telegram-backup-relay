@@ -35,7 +35,7 @@ TELEGRAM_MAX_FILE_SIZE = 2147483648  # 2GB hard limit
 MAX_CONCURRENT_UPLOADS = 1  # Only one site can upload to Telegram at a time
 
 # Logging
-LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
+LOG_LEVEL = os.getenv("LOG_LEVEL", "DEBUG")
 LOG_FORMAT = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 
 # Encryption key for bot tokens (generate with: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())")

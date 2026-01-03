@@ -29,6 +29,9 @@ async def process_upload_queue():
 
     while True:
         try:
+            # Log queue check
+            logger.debug("Checking queue for ready uploads...")
+
             # Get next ready session
             session = await queue_manager.get_next_ready_session()
 
@@ -42,11 +45,16 @@ async def process_upload_queue():
                     if not file_path:
                         raise Exception("Assembled file not found")
 
+                    logger.info(f"Found assembled file: {file_path}")
+                    logger.info(f"Starting Telegram upload for {session.site_domain}...")
+
                     # Upload to Telegram
                     file_ids = await telegram_uploader.upload_file_to_telegram(
                         session.site_domain,
                         file_path
                     )
+
+                    logger.info(f"Telegram upload completed! File IDs: {file_ids}")
 
                     # Mark as completed
                     await queue_manager.complete_upload(session.upload_id, file_ids)
@@ -60,15 +68,16 @@ async def process_upload_queue():
                     logger.info(f"Successfully processed upload {session.upload_id}")
 
                 except Exception as e:
-                    logger.error(f"Failed to process upload {session.upload_id}: {e}")
+                    logger.error(f"Failed to process upload {session.upload_id}: {e}", exc_info=True)
                     await queue_manager.fail_upload(session.upload_id, str(e))
 
             else:
                 # No uploads ready, wait before checking again
+                logger.debug("No uploads ready, waiting...")
                 await asyncio.sleep(10)
 
         except Exception as e:
-            logger.error(f"Error in upload queue processor: {e}")
+            logger.error(f"Error in upload queue processor: {e}", exc_info=True)
             await asyncio.sleep(10)
 
 
