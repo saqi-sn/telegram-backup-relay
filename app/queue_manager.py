@@ -70,21 +70,29 @@ class QueueManager:
         async with self.lock:
             # If already uploading, return None
             if self.current_upload_id:
+                logger.debug(f"Already uploading: {self.current_upload_id}")
                 return None
 
             # Find ready sessions
             ready_sessions = []
+            all_sessions = []
 
             for queue_file in self.queue_dir.glob("*.json"):
                 try:
                     with open(queue_file, 'r') as f:
                         data = json.load(f)
                         session = UploadSession(**data)
+                        all_sessions.append(f"{session.upload_id[:8]}: {session.status}")
 
                         if session.status == UploadStatus.READY:
                             ready_sessions.append(session)
+                            logger.info(f"Found ready session: {session.upload_id}")
                 except Exception as e:
                     logger.error(f"Failed to read queue file {queue_file}: {e}")
+
+            logger.debug(f"Queue check - Total sessions: {len(all_sessions)}, Ready: {len(ready_sessions)}")
+            if all_sessions:
+                logger.debug(f"All sessions: {all_sessions}")
 
             if not ready_sessions:
                 return None
