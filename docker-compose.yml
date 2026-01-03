@@ -6,9 +6,9 @@ services:
     container_name: telegram-backup-relay
     restart: unless-stopped
 
-    # Expose port for Dockploy proxy
-    expose:
-      - "8000"
+    # Map internal 8000 to external 7656
+    ports:
+      - "7656:8000"
 
     volumes:
       - ./data:/app/data
@@ -17,14 +17,6 @@ services:
       - HOST=0.0.0.0
       - PORT=8000
 
-    # Labels for Dockploy/Traefik routing
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.relay.rule=Host(`relay.azhan.cloud`)"
-      - "traefik.http.routers.relay.entrypoints=websecure"
-      - "traefik.http.routers.relay.tls.certresolver=letsencrypt"
-      - "traefik.http.services.relay.loadbalancer.server.port=8000"
-
     # Health check
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:8000/ || exit 1"]
@@ -32,10 +24,3 @@ services:
       timeout: 10s
       retries: 3
       start_period: 40s
-
-    networks:
-      - dokploy-network
-
-networks:
-  dokploy-network:
-    external: true
